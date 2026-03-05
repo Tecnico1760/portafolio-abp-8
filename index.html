@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Portfolio — Splash 2.0</title>
+  <link href="https://fonts.googleapis.com/css2?family=Righteous&family=Special+Elite&display=swap" rel="stylesheet"/>
+  <style>
+
+    /* ══════════════════════════════════════════════════
+       RESET
+    ══════════════════════════════════════════════════ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; }
+
+    /* ══════════════════════════════════════════════════
+       FONDO — degradado madera oscura
+    ══════════════════════════════════════════════════ */
+    body {
+      font-family: 'Special Elite', cursive;
+      background:
+        radial-gradient(ellipse at 15% 45%, #5C3A1E 0%, transparent 55%),
+        radial-gradient(ellipse at 85% 65%, #3D2512 0%, transparent 50%),
+        radial-gradient(ellipse at 55%  8%, #4A2E14 0%, transparent 45%),
+        linear-gradient(160deg, #2C1A0E 0%, #1A1008 55%, #3D2512 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Veta de madera */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background: repeating-linear-gradient(
+        102deg, transparent, transparent 5px,
+        rgba(92,58,30,.07) 5px, rgba(92,58,30,.07) 6px
+      );
+      pointer-events: none; z-index: 1;
+    }
+
+    /* Grain */
+    body::after {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 2;
+    }
+
+    /* Viñeta */
+    .vignette {
+      position: fixed; inset: 0;
+      background: radial-gradient(ellipse at center, transparent 45%, rgba(26,16,8,.9) 100%);
+      pointer-events: none; z-index: 3;
+    }
+
+    /* ══════════════════════════════════════════════════
+       ESCENARIO  960 × 580 px
+    ══════════════════════════════════════════════════ */
+    .stage {
+      position: relative;
+      width:  960px;
+      height: 580px;
+      z-index: 10;
+    }
+
+    /* ══════════════════════════════════════════════════
+       BASE DE IMÁGENES
+    ══════════════════════════════════════════════════ */
+    .item {
+      position: absolute;
+      opacity: 0;
+      user-select: none;
+      filter: drop-shadow(0 18px 44px rgba(0,0,0,.8))
+              drop-shadow(0  4px 14px rgba(0,0,0,.5));
+    }
+
+    /* ══════════════════════════════════════════════════
+       SECUENCIA COMPLETA DE ANIMACIONES
+       ─────────────────────────────────────────────────
+       t=0.2s  → ATARI    entra desde la DERECHA
+       t=1.0s  → SAMSUNG  entra desde la IZQUIERDA
+       t=1.8s  → MONITOR_B cae desde ARRIBA (col izq)
+       t=2.6s  → MONITOR_A cae desde ARRIBA (col der)
+       t=3.5s  → AUDÍFONOS cae desde ARRIBA al CENTRO
+       t=4.9s  → AUDÍFONOS empieza a GIRAR en 3D (∞)
+       t=4.4s  → CONDORITO cae desde ARRIBA al CENTRO
+       t=5.5s  → TÍTULO aparece (fadeUp)
+       t=6.1s  → BOTÓN aparece (fadeUp)
+       t=9.0s  → Auto-redirect al portafolio
+       ─────────────────────────────────────────────────
+    ══════════════════════════════════════════════════ */
+
+    /* ── 1. ATARI — col derecha, fila media
+            Entra desde el BORDE DERECHO ── */
+    #atari {
+      width: 270px;
+      right: 38px;
+      top:   210px;
+      z-index: 2;
+      animation: fromRight 1.1s cubic-bezier(.22,1,.36,1) 0.2s both;
+    }
+
+    /* ── 2. SAMSUNG — col izquierda, fila media
+            Entra desde el BORDE IZQUIERDO ── */
+    #samsung {
+      width: 220px;
+      left: 38px;
+      top:  215px;
+      z-index: 2;
+      animation: fromLeft 1.1s cubic-bezier(.22,1,.36,1) 1.0s both;
+    }
+
+    /* ── 3. MONITOR_B — detrás de Samsung (col izq)
+            Cae desde el BORDE SUPERIOR
+            3rem (48px) más abajo que monitor_a ── */
+    #monitor_b {
+      width: 220px;
+      left: -25px;
+      top:  136px;
+      z-index: 1;
+      animation: fromTop 1.1s cubic-bezier(.22,1,.36,1) 1.8s both;
+    }
+
+    /* ── 4. MONITOR_A — detrás de Atari (col der)
+            Cae desde el BORDE SUPERIOR
+            Ligeramente más pequeño = efecto "más atrás" ── */
+    #monitor_a {
+      width: 203px;
+      right: -35px;
+      top:   88px;
+      z-index: 1;
+      filter: drop-shadow(0 14px 36px rgba(0,0,0,.8))
+              drop-shadow(0  3px 10px rgba(0,0,0,.5))
+              brightness(.88);
+      animation: fromTop 1.1s cubic-bezier(.22,1,.36,1) 2.6s both;
+    }
+
+    /* ── 5. AUDÍFONOS — centro
+            Cae desde el BORDE SUPERIOR
+            Al terminar de caer → gira en 3D infinitamente ── */
+    #audifonos {
+      width: 195px;
+      left: 50%;
+      top:  118px;
+      transform-style: preserve-3d;
+      animation:
+        fromTopCenter 1.2s cubic-bezier(.22,1,.36,1) 3.5s both,
+        spin3d        4s   linear                    4.9s infinite;
+    }
+
+    /* ── 6. CONDORITO — centro, debajo de audífonos
+            Cae desde el BORDE SUPERIOR ── */
+    #condorito {
+      width: 148px;
+      left: 50%;
+      top:  352px;
+      animation: fromTopCenter 1.1s cubic-bezier(.22,1,.36,1) 4.4s both;
+    }
+
+    /* ══════════════════════════════════════════════════
+       TÍTULO Y BOTÓN
+    ══════════════════════════════════════════════════ */
+    .splash-footer {
+      position: absolute;
+      bottom: -68px;
+      left: 50%;
+      text-align: center;
+      white-space: nowrap;
+      opacity: 0;
+      animation: fadeUp .9s ease 5.5s forwards;
+      transform: translateX(-50%) translateY(18px);
+    }
+    .splash-footer h1 {
+      font-family: 'Righteous', cursive;
+      font-size: 2.2rem;
+      color: #F0FA98;
+      text-shadow: 3px 3px 0 #B89A4E, 0 0 40px rgba(240,250,152,.25);
+      letter-spacing: 6px;
+    }
+    .splash-footer p {
+      font-size: .72rem;
+      color: #DBC176;
+      letter-spacing: 7px;
+      text-transform: uppercase;
+      margin-top: 6px;
+      opacity: .8;
+    }
+
+    .enter-btn {
+      position: absolute;
+      bottom: -138px;
+      left: 50%;
+      opacity: 0;
+      animation: fadeUp .9s ease 6.1s forwards;
+      transform: translateX(-50%) translateY(18px);
+    }
+    .enter-btn a {
+      display: inline-block;
+      padding: 11px 40px;
+      border: 1px solid rgba(219,193,118,.5);
+      color: #DBC176;
+      font-family: 'Special Elite', cursive;
+      font-size: .72rem;
+      letter-spacing: 5px;
+      text-transform: uppercase;
+      text-decoration: none;
+      background: rgba(219,193,118,.07);
+      border-radius: 3px;
+      transition: all .3s;
+      box-shadow: 2px 2px 0 rgba(26,16,8,.8);
+    }
+    .enter-btn a:hover {
+      background: rgba(219,193,118,.2);
+      color: #F0FA98;
+      border-color: rgba(240,250,152,.7);
+      transform: translate(-1px,-2px);
+    }
+
+    /* Barra de progreso del auto-redirect */
+    .progress-bar {
+      position: absolute;
+      bottom: -166px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 200px;
+      height: 2px;
+      background: rgba(219,193,118,.15);
+      border-radius: 2px;
+      opacity: 0;
+      animation: fadeUp .5s ease 6.5s forwards;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(to right, #DBC176, #F0FA98);
+      border-radius: 2px;
+      box-shadow: 0 0 6px rgba(240,250,152,.4);
+      animation: progressFill 2.5s linear 6.8s forwards;
+    }
+
+    /* ══════════════════════════════════════════════════
+       KEYFRAMES
+    ══════════════════════════════════════════════════ */
+
+    /* Entrada lateral izquierda con rebote */
+    @keyframes fromLeft {
+      0%   { opacity: 0; transform: translateX(-110vw); }
+      55%  { opacity: 1; transform: translateX(16px);   }
+      72%  { transform: translateX(-8px); }
+      86%  { transform: translateX(4px);  }
+      100% { opacity: 1; transform: translateX(0);      }
+    }
+
+    /* Entrada lateral derecha con rebote */
+    @keyframes fromRight {
+      0%   { opacity: 0; transform: translateX(110vw);  }
+      55%  { opacity: 1; transform: translateX(-16px);  }
+      72%  { transform: translateX(8px);  }
+      86%  { transform: translateX(-4px); }
+      100% { opacity: 1; transform: translateX(0);      }
+    }
+
+    /* Caída desde arriba con rebote (columnas laterales) */
+    @keyframes fromTop {
+      0%   { opacity: 0; transform: translateY(-110vh); }
+      55%  { opacity: 1; transform: translateY(18px);   }
+      72%  { transform: translateY(-9px); }
+      86%  { transform: translateY(5px);  }
+      100% { opacity: 1; transform: translateY(0);      }
+    }
+
+    /* Caída desde arriba con rebote (centro — mantiene translateX -50%) */
+    @keyframes fromTopCenter {
+      0%   { opacity: 0; transform: translateX(-50%) translateY(-110vh); }
+      55%  { opacity: 1; transform: translateX(-50%) translateY(18px);   }
+      72%  { transform: translateX(-50%) translateY(-9px); }
+      86%  { transform: translateX(-50%) translateY(5px);  }
+      100% { opacity: 1; transform: translateX(-50%) translateY(0);      }
+    }
+
+    /* Giro 3D continuo en eje Y (tipo moneda girando)
+       perspective() dentro del transform genera la profundidad.
+       La imagen se "adelgaza" a 90°/270° simulando el giro real. */
+    @keyframes spin3d {
+      0%   { transform: translateX(-50%) perspective(600px) rotateY(0deg)   scale(1);    }
+      25%  { transform: translateX(-50%) perspective(600px) rotateY(90deg)  scale(1.04); }
+      50%  { transform: translateX(-50%) perspective(600px) rotateY(180deg) scale(1);    }
+      75%  { transform: translateX(-50%) perspective(600px) rotateY(270deg) scale(1.04); }
+      100% { transform: translateX(-50%) perspective(600px) rotateY(360deg) scale(1);    }
+    }
+
+    /* FadeUp para título, botón y barra */
+    @keyframes fadeUp {
+      to { opacity: 1; transform: translateX(-50%) translateY(0); }
+    }
+
+    /* Barra de progreso llenándose */
+    @keyframes progressFill {
+      from { width: 0%; }
+      to   { width: 100%; }
+    }
+
+    /* ══════════════════════════════════════════════════
+       PARTÍCULAS MUSICALES
+    ══════════════════════════════════════════════════ */
+    .particle {
+      position: fixed;
+      color: rgba(219,193,118,.45);
+      pointer-events: none;
+      z-index: 4;
+      animation: floatUp linear infinite;
+      text-shadow: 0 0 6px rgba(219,193,118,.35);
+    }
+    @keyframes floatUp {
+      0%   { opacity: 0;   transform: translateY(0)      rotate(0deg);   }
+      10%  { opacity: .55; }
+      90%  { opacity: .2;  }
+      100% { opacity: 0;   transform: translateY(-105vh) rotate(540deg); }
+    }
+
+    /* ══════════════════════════════════════════════════
+       RESPONSIVE
+    ══════════════════════════════════════════════════ */
+    @media (max-width: 1020px) { .stage { transform: scale(.78); transform-origin: center; } }
+    @media (max-width:  700px) { .stage { transform: scale(.52); transform-origin: center; } }
+    @media (max-width:  480px) { .stage { transform: scale(.38); transform-origin: center; } }
+
+  </style>
+</head>
+<body>
+
+  <div class="vignette"></div>
+
+  <!-- Partículas fijas -->
+  <span class="particle" style="left:5%;  font-size:.9rem; animation-duration:11s; animation-delay:0s;">♪</span>
+  <span class="particle" style="left:14%; font-size:.7rem; animation-duration:14s; animation-delay:2s;">♫</span>
+  <span class="particle" style="left:80%; font-size:1rem;  animation-duration:9s;  animation-delay:1s;">♬</span>
+  <span class="particle" style="left:89%; font-size:.7rem; animation-duration:13s; animation-delay:3s;">★</span>
+  <span class="particle" style="left:94%; font-size:.8rem; animation-duration:10s; animation-delay:5s;">♩</span>
+  <span class="particle" style="left:48%; font-size:.6rem; animation-duration:12s; animation-delay:4s;">◆</span>
+
+  <!-- ══ ESCENARIO ══ -->
+  <div class="stage">
+
+    <!-- 1 · ATARI → entra desde derecha, queda col derecha -->
+    <img id="atari"     class="item" src="img/atari.png"     alt="Atari"/>
+
+    <!-- 2 · SAMSUNG → entra desde izquierda, queda col izquierda -->
+    <img id="samsung"   class="item" src="img/samsung.png"   alt="Samsung"/>
+
+    <!-- 3 · MONITOR_B → cae desde arriba, detrás de Samsung -->
+    <img id="monitor_b" class="item" src="img/monitor_b.png" alt="Monitor B"/>
+
+    <!-- 4 · MONITOR_A → cae desde arriba, detrás de Atari -->
+    <img id="monitor_a" class="item" src="img/monitor_a.png" alt="Monitor A"/>
+
+    <!-- 5 · AUDÍFONOS → cae al centro y luego gira en 3D ∞ -->
+    <img id="audifonos" class="item" src="img/audifonos.png" alt="Audífonos"/>
+
+    <!-- 6 · CONDORITO → cae al centro, debajo de audífonos -->
+    <img id="condorito" class="item" src="img/condorito.png" alt="Condorito"/>
+
+    <!-- Título -->
+    <div class="splash-footer">
+      <h1>PORTFOLIO</h1>
+      <p>Front-End Developer · Est. 2024</p>
+    </div>
+
+    <!-- Botón manual (por si el usuario quiere entrar antes) -->
+    <!--
+      ✏️ Cambia "portfolio/index.html" por la ruta real de tu portafolio
+         Ejemplos:
+           mismo nivel:   href="index.html"
+           mismo nivel:   href="index.html"
+    -->
+    <div class="enter-btn">
+      <a href="splash.html">▶ &nbsp; Entrar al Portfolio</a>
+    </div>
+
+    <!-- Barra de progreso del auto-redirect -->
+    <div class="progress-bar">
+      <div class="progress-bar-fill"></div>
+    </div>
+
+  </div>
+
+  <script>
+    /* ─────────────────────────────────────────────────
+       AUTO-REDIRECT
+       Se ejecuta a los 9.3 segundos (cuando la barra
+       de progreso llega al 100% y el usuario ya vio
+       todas las animaciones).
+
+       ✏️ Cambia "portfolio/index.html" por la ruta
+          real de tu portafolio.
+    ───────────────────────────────────────────────── */
+    setTimeout(function() {
+      window.location.href = 'splash.html';
+    }, 9300);
+
+    /* ─────────────────────────────────────────────────
+       PARTÍCULAS DINÁMICAS
+    ───────────────────────────────────────────────── */
+    const syms = ['♪','♫','♬','♩','★','◆','♭'];
+    function spawnParticle() {
+      const p = document.createElement('span');
+      p.className = 'particle';
+      p.textContent = syms[Math.floor(Math.random() * syms.length)];
+      p.style.left  = (Math.random() * 100) + 'vw';
+      p.style.bottom = '-2rem';
+      p.style.fontSize = (.5 + Math.random() * .7) + 'rem';
+      const dur = 8 + Math.random() * 9;
+      p.style.animationDuration = dur + 's';
+      p.style.animationDelay = '0s';
+      document.body.appendChild(p);
+      setTimeout(() => p.remove(), dur * 1000 + 500);
+    }
+    spawnParticle();
+    setInterval(spawnParticle, 2000);
+  </script>
+
+</body>
+</html>
